@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="h-screen flex justify-center items-center bg-black/50">
+    <div class="w-[400px] h-[600px] bg-white/90 rounded-lg 
+    shadow-[0_0_10px_10px_rgba(0,0,0,0.8)] p-5">
+        <div>
+            <h1 class="font-semibold text-xl text-center mb-5">Todo List</h1>
+            <!-- progress bar -->
+            <div class="w-full flex justify-between items-center space-x-5 
+            border border-violet-500 rounded-lg p-5 mb-5">
+                <div class="w-4/5 h-2 bg-gray-300 rounded-lg overflow-hidden">
+                    <div id="progressbar" class="w-[0%] h-full bg-violet-500 text-white 
+                    text-xs font-bold flex items-center justify-center"></div>
+                </div>
+                <!-- show number of do lists -->
+                <div class="w-1/5 h-full flex justify-end">
+                    <span id="shownum" class="bg-violet-500 rounded-[0px_100px_100px_100px] 
+                    px-2 py-3 text-white font-bold">0 / 0</span>
+                </div>
+            </div>
+            <!-- inputform -->
+            <div class="mb-10">
+                <form action="" method="" id="form" class="flex space-x-3">
+                    <input id="inputbox" type="text" class="w-full 
+                    outline-none border border-violet-500 rounded-lg px-2 
+                    focus:shadow-[0_0_4px_5px_theme(colors.violet.600)] transition-color duration-200 ease-linear">
+                    <button id="submitbtn" type="submit" class="bg-violet-500 
+                    text-white font-bold hover:shadow-[0_0_4px_5px_theme(colors.violet.600)] 
+                    active:scale-90 p-2.5 rounded-[0px_100px_100px_100px] 
+                    transition-all duration-500 ease-in-out">Add</button>
+                </form>
+            </div>
+        </div>
+        <hr class="border-b border-violet-500 shadow-[0_0_4px_5px_rgba(0,0,255,0.5)] mb-10">
+        <!-- dolist items -->
+        <div id="container" class="flex flex-col space-y-3 h-[280px] 
+        overflow-y-scroll bg-black/20 rounded-lg p-2">
+        </div>
+    </div>
+
+    <script>
+        const inputval = document.getElementById('inputbox');
+        const btn  = document.getElementById('submitbtn');
+        const progressbar = document.getElementById('progressbar');
+        const showspan = document.getElementById('shownum');
+        const getcontainer= document.getElementById('container');
+
+        btn.addEventListener('click',function(e){
+
+            addtodo();
+        });
+
+        function addtodo(data){
+            let inputtext = inputval.value.trim();
+            console.log(inputtext);
+
+            //fetch existed data
+            if(data){
+                inputtext = data.task;
+            }
+            // if there is any text, it will create a new list element
+            if(inputtext){
+                const newdiv = document.createElement('div');
+                newdiv.className = 'relative flex items-center justify-between dolistitem';
+                const newli = document.createElement('li');
+                newli.className ='list-none w-full px-2 py-3 bg-violet-500 rounded-lg text-white font-semibold hover:bg-violet-600 cursor-pointer transition-all duration-500 ease-in-out';
+                newli.textContent = inputtext;
+                const newitag = document.createElement('i');
+                newitag.className = 'fas fa-trash text-white absolute right-3 hover:text-red-500 trash';
+                
+                //put line-through as if it was
+                if(data && data.done){
+                    newli.classList.add('line-through','italic');
+                    updatestorage();
+                }
+                //insert element
+                newdiv.appendChild(newli);
+                newdiv.appendChild(newitag);
+                getcontainer.appendChild(newdiv);
+                //invoke the dolistitem
+                updatestorage();
+
+                inputval.value = '';
+                inputval.focus();
+            }
+        }
+
+        getcontainer.addEventListener('click',function(e){
+            if(e.target.classList.contains('trash')){
+                e.target.parentElement.remove();
+                updatestorage();
+            }else if(e.target.tagName ='li'){
+                e.target.classList.toggle('line-through');
+                e.target.classList.toggle('italic');
+                updatestorage();
+            }
+        })
+
+        function updatestorage(){
+            const alllis = document.querySelectorAll('.list-none');
+            //console.log(alllis);
+
+            let todos = [];
+
+            alllis.forEach(function(li){
+                todos.push({
+                    task:li.textContent,
+                    done:li.classList.contains('line-through')
+                });
+            });
+            localStorage.setItem('todos',JSON.stringify(todos));
+            showprogress(todos);
+        }
+
+        const getdatas = JSON.parse(localStorage.getItem('todos'));
+
+        getdatas.forEach(function(data){
+            addtodo(data);
+        });
+
+
+        //for progress bar
+        function showprogress(datas){
+            const getallists = datas.length;
+            const getdonelists = datas.filter(function(donelist){
+                return donelist.done === true;
+            });
+
+            let width = 0;
+
+            showspan.innerHTML = `${getdonelists.length} / ${getallists}`;
+
+            if(getallists > 0){
+                width = Math.round((getdonelists.length / getallists) * 100);
+            }
+
+            //show and hide the progressbar
+            if(width === 0){
+                progressbar.innerText = '';
+            }else{
+                progressbar.innerText = `${width}%`;
+            }
+            progressbar.className = `w-[${width}%] h-full bg-violet-500 text-white text-xs font-bold flex items-center justify-center`;
+        }
+    </script>
+</body>
+</html>
